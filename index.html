@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIGIL · প্রহরী · Intelligence Terminal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://d3js.org/topojson.v3.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/globe.gl@2.33.0"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #030810;
+  --bg2: #06101a;
+  --bg3: #0a1825;
+  --bg-glass: rgba(6, 16, 26, 0.85);
+  --border: rgba(100, 220, 180, 0.08);
+  --border-glow: rgba(100, 240, 200, 0.2);
+  --green: #64f0c8;
+  --green-glow: rgba(100, 240, 200, 0.4);
+  --red: #ff5f6d;
+  --red-glow: rgba(255, 95, 99, 0.4);
+  --gold: #ffd54f;
+  --blue: #64b5f6;
+  --orange: #ffb74d;
+  --violet: #b388ff;
+  --cyan: #4dd0e1;
+  --text: #e8f4f0;
+  --text-dim: #7a9a8a;
+  --text-muted: #4a6a5a;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', -apple-system, sans-serif;
+  --bn: 'Hind Siliguri', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Animated background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(100, 240, 200, 0.02) 1px, transparent 1px),
+    linear-gradient(rgba(100, 240, 200, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  z-index: 0;
+  animation: gridPulse 8s ease-in-out infinite;
+}
+
+@keyframes gridPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+/* Scanline effect */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(100, 240, 200, 0.015) 2px,
+    rgba(100, 240, 200, 0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* TOP BAR */
+#topbar {
+  height: 56px;
+  background: var(--bg-glass);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  position: relative;
+  z-index: 100;
+}
+
+#topbar::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green-glow), transparent);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--green), var(--cyan));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--green-glow);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--text), var(--green));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-sub {
+  font-family: var(--bn);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.regime-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, rgba(255, 95, 99, 0.15), rgba(255, 95, 99, 0.05));
+  border: 1px solid rgba(255, 95, 99, 0.3);
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--red);
+}
+
+.blink {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 12px var(--red);
+  animation: blink-anim 1.2s ease-in-out infinite;
+}
+
+@keyframes blink-anim {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.region-btns {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.region-btn {
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  transition: all 0.2s ease;
+  font-family: var(--bn);
+}
+
+.region-btn:hover {
+  color: var(--text);
+  background: rgba(100, 240, 200, 0.1);
+}
+
+.region-btn.active {
+  color: var(--green);
+  background: rgba(100, 240, 200, 0.15);
+  box-shadow: 0 0 15px rgba(100, 240, 200, 0.1);
+}
+
+.tb-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.meta-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.meta-pill .v {
+  color: var(--green);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.meta-pill .label {
+  color: var(--text-muted);
+}
+
+.alert-badge {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, rgba(255, 95, 99, 0.2), rgba(255, 95, 99, 0.1));
+  border: 1px solid rgba(255, 95, 99, 0.4);
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--red);
+  animation: pulse-border 2s ease-in-out infinite;
+}
+
+@keyframes pulse-border {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 95, 99, 0.2); }
+  50% { box-shadow: 0 0 20px rgba(255, 95, 99, 0.4); }
+}
+
+/* MAIN LAYOUT */
+#layout {
+  display: flex;
+  height: calc(100vh - 56px);
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+/* PANELS */
+.panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(15px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-glow) transparent;
+}
+
+.l-panel {
+  width: 280px;
+  border-right: 1px solid var(--border);
+}
+
+.r-panel {
+  width: 300px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.c-panel {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* PANEL SECTIONS */
+.panel-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title h3 {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.section-title .bn {
+  font-family: var(--bn);
+  font-size: 13px;
+  color: rgba(100, 240, 200, 0.6);
+}
+
+.section-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.badge {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.badge-live {
+  background: rgba(100, 240, 200, 0.15);
+  border: 1px solid rgba(100, 240, 200, 0.3);
+  color: var(--green);
+}
+
+.badge-hot {
+  background: rgba(255, 95, 99, 0.15);
+  border: 1px solid rgba(255, 95, 99, 0.3);
+  color: var(--red);
+}
+
+.badge-gold {
+  background: rgba(255, 213, 79, 0.15);
+  border: 1px solid rgba(255, 213, 79, 0.3);
+  color: var(--gold);
+}
+
+/* LAYER ITEMS */
+.layer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+}
+
+.layer-item:hover {
+  background: rgba(100, 240, 200, 0.05);
+  border-color: var(--border);
+  transform: translateX(4px);
+}
+
+.layer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ldot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  position: relative;
+}
+
+.ldot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0.3;
+  animation: ldot-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ldot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.3); opacity: 0; }
+}
+
+.ldot.air { background: var(--green); color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+.ldot.thermal { background: var(--red); color: var(--red); box-shadow: 0 0 10px var(--red-glow); }
+.ldot.sdr { background: var(--blue); color: var(--blue); box-shadow: 0 0 10px rgba(100, 181, 246, 0.4); }
+.ldot.nuke { background: var(--gold); color: var(--gold); box-shadow: 0 0 10px rgba(255, 213, 79, 0.4); }
+.ldot.incident { background: var(--orange); color: var(--orange); }
+.ldot.maritime { background: var(--violet); color: var(--violet); }
+.ldot.health { background: #69f0ae; color: #69f0ae; }
+.ldot.news { background: #81d4fa; color: #81d4fa; }
+.ldot.osint { background: var(--orange); color: var(--orange); }
+
+.layer-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.layer-name-bn {
+  font-family: var(--bn);
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.layer-count {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--green);
+  font-family: var(--mono);
+  text-shadow: 0 0 10px var(--green-glow);
+}
+
+/* RISK METRICS */
+.risk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.risk-item {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.risk-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+}
+
+.risk-value {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--mono);
+}
+
+/* SIGNAL BARS */
+.signal-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.signal-label {
+  flex: 1;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.signal-bar {
+  width: 80px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.signal-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--blue), var(--green));
+  transition: width 0.5s ease;
+}
+
+.signal-value {
+  min-width: 40px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+  font-family: var(--mono);
+}
+
+/* MAP */
+#mapContainer {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 40% 40%, #020a10 0%, #010305 100%);
+}
+
+#globeViz {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#globeViz:active {
+  cursor: grabbing;
+}
+
+#globeViz canvas {
+  outline: none;
+}
+
+.map-controls {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-ctrl-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
+  font-family: var(--mono);
+}
+
+.map-ctrl-btn:hover {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(100, 240, 200, 0.1);
+  box-shadow: 0 0 15px rgba(100, 240, 200, 0.2);
+}
+
+.map-ctrl-btn.active {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(100, 240, 200, 0.15);
+}
+
+/* MAP LEGEND */
+.map-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--bg-glass);
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.leg-label {
+  font-family: var(--bn);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.map-hint {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  background: var(--bg-glass);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.map-title {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--bn);
+  font-size: 16px;
+  color: rgba(100, 240, 200, 0.4);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+#sweep-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(100, 240, 200, 0.05);
+}
+
+#sweep-fill {
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--green), var(--cyan));
+  width: 0;
+  transition: width 0.08s linear;
+  box-shadow: 0 0 10px var(--green-glow);
+}
+
+#status-bar {
+  position: absolute;
+  bottom: 10px;
+  right: 16px;
+  font-size: 9px;
+  color: rgba(100, 240, 200, 0.3);
+  letter-spacing: 2px;
+}
+
+/* MAP POPUP */
+.map-popup {
+  position: absolute;
+  z-index: 20;
+  width: 300px;
+  padding: 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glow);
+  backdrop-filter: blur(20px);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  display: none;
+  animation: popupFadeIn 0.2s ease;
+}
+
+@keyframes popupFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.map-popup.show {
+  display: block;
+}
+
+.pp-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.pp-bn {
+  font-family: var(--bn);
+  font-size: 16px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.pp-text {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.pp-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  letter-spacing: 0.5px;
+}
+
+.pp-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.pp-close:hover {
+  background: rgba(255, 95, 99, 0.2);
+  color: var(--red);
+}
+
+/* FEED TABS */
+.feed-tabs {
+  display: flex;
+  padding: 0 12px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  flex-shrink: 0;
+}
+
+.feed-tab {
+  flex: 1;
+  padding: 14px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  cursor: pointer;
+  text-align: center;
+  border: none;
+  background: none;
+  font-family: var(--sans);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.feed-tab::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 2px;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.2s ease;
+}
+
+.feed-tab:hover {
+  color: var(--text);
+}
+
+.feed-tab.active {
+  color: var(--green);
+}
+
+.feed-tab.active::after {
+  width: 100%;
+}
+
+.feed-hdr {
+  padding: 12px 16px;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  background: var(--bg2);
+}
+
+.feed-hdr .urg {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.feed {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+}
+
+.ic {
+  padding: 14px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.ic::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--blue);
+  border-radius: 3px 0 0 3px;
+}
+
+.ic:hover {
+  background: rgba(100, 240, 200, 0.03);
+  border-color: var(--border-glow);
+  transform: translateX(4px);
+}
+
+.ic.urgent::before {
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red-glow);
+}
+
+.ic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.ic-channel {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ic-views {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--orange);
+  font-weight: 600;
+}
+
+.ic-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.ic-bn {
+  font-family: var(--bn);
+  font-size: 13px;
+  color: rgba(100, 240, 200, 0.7);
+  margin-bottom: 8px;
+}
+
+.ic-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ic-time {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.tag {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.tag-alert {
+  background: rgba(255, 95, 99, 0.15);
+  border: 1px solid rgba(255, 95, 99, 0.3);
+  color: var(--red);
+}
+
+.tag-drone {
+  background: rgba(100, 181, 246, 0.15);
+  border: 1px solid rgba(100, 181, 246, 0.3);
+  color: var(--blue);
+}
+
+.tag-intel {
+  background: rgba(179, 136, 255, 0.15);
+  border: 1px solid rgba(179, 136, 255, 0.3);
+  color: var(--violet);
+}
+
+.tag-econ {
+  background: rgba(255, 213, 79, 0.15);
+  border: 1px solid rgba(255, 213, 79, 0.3);
+  color: var(--gold);
+}
+
+.tag-strike {
+  background: rgba(255, 183, 77, 0.15);
+  border: 1px solid rgba(255, 183, 77, 0.3);
+  color: var(--orange);
+}
+
+/* BRANDING */
+.vigil-brand {
+  padding: 20px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(to bottom, transparent, rgba(100, 240, 200, 0.02));
+}
+
+.vb-logo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  background: linear-gradient(135deg, var(--green), var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+
+.vb-bn {
+  font-family: var(--bn);
+  font-size: 28px;
+  font-weight: 700;
+  color: rgba(100, 240, 200, 0.6);
+  margin-bottom: 8px;
+}
+
+.vb-tag {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+
+.vb-copy {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-glow);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--green);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation: fadeInUp 0.4s ease forwards;
+}
+</style>
+</head>
+<body>
+
+<!-- MAP POPUP -->
+<div class="map-popup" id="mapPopup">
+  <button class="pp-close" onclick="document.getElementById('mapPopup').classList.remove('show')">✕</button>
+  <div class="pp-head" id="pp-head"></div>
+  <div class="pp-bn" id="pp-bn"></div>
+  <div class="pp-text" id="pp-text"></div>
+  <div class="pp-meta" id="pp-meta"></div>
+</div>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">
+    <div class="brand-logo">V</div>
+    <div class="brand-text">
+      <span class="brand-name">VIGIL</span>
+      <span class="brand-sub">প্রহরী · Intelligence Terminal</span>
+    </div>
+  </div>
+
+  <div class="regime-chip">
+    <div class="blink"></div>
+    যুদ্ধকালীন · STAGFLATION RISK
+  </div>
+
+  <div class="region-btns">
+    <button class="region-btn active" onclick="flyTo('world',this)">বিশ্ব</button>
+    <button class="region-btn" onclick="flyTo('americas',this)">আমেরিকা</button>
+    <button class="region-btn" onclick="flyTo('europe',this)">ইউরোপ</button>
+    <button class="region-btn" onclick="flyTo('mideast',this)">মধ্যপ্রাচ্য</button>
+    <button class="region-btn" onclick="flyTo('asia',this)">এশিয়া</button>
+    <button class="region-btn" onclick="flyTo('africa',this)">আফ্রিকা</button>
+  </div>
+
+  <div class="tb-right">
+    <div class="meta-pill">
+      <span class="label">SWEEP</span>
+      <span class="v" id="sweep-val">23.0s</span>
+    </div>
+    <div class="meta-pill" id="tb-clock">-- --</div>
+    <div class="meta-pill">
+      <span class="label">SOURCES</span>
+      <span class="v">27/27</span>
+    </div>
+    <div class="meta-pill">
+      <span class="label">STATUS</span>
+      <span class="v" style="color: var(--gold);">◆ MIXED</span>
+    </div>
+    <div class="alert-badge">HIGH ALERT</div>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div id="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="panel l-panel">
+
+    <!-- Sensor Grid -->
+    <div class="panel-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon" style="background: rgba(100, 240, 200, 0.15); color: var(--green);">◎</div>
+          <h3>SENSOR GRID</h3>
+          <span class="bn">সেন্সর</span>
+        </div>
+        <span class="badge badge-live">● LIVE</span>
+      </div>
+      <div id="layers-container"></div>
+    </div>
+
+    <!-- Nuclear Watch -->
+    <div class="panel-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon" style="background: rgba(255, 213, 79, 0.15); color: var(--gold);">☢</div>
+          <h3>NUCLEAR</h3>
+          <span class="bn">পারমাণবিক</span>
+        </div>
+        <span class="badge badge-gold">RADIATION</span>
+      </div>
+      <div id="nuke-rows"></div>
+    </div>
+
+    <!-- Risk Gauges -->
+    <div class="panel-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon" style="background: rgba(255, 95, 99, 0.15); color: var(--red);">⚡</div>
+          <h3>RISK GAUGES</h3>
+          <span class="bn">ঝুঁকি</span>
+        </div>
+        <span class="badge badge-hot">STRESS</span>
+      </div>
+      <div id="risk-rows"></div>
+    </div>
+
+    <!-- Signal Core -->
+    <div class="panel-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon" style="background: rgba(100, 181, 246, 0.15); color: var(--blue);">📡</div>
+          <h3>SIGNAL CORE</h3>
+          <span class="bn">সিগন্যাল</span>
+        </div>
+        <span class="badge badge-live">HOT</span>
+      </div>
+      <div id="signal-rows"></div>
+    </div>
+
+    <!-- Branding -->
+    <div class="vigil-brand">
+      <div class="vb-logo">VIGIL</div>
+      <div class="vb-bn">প্রহরী</div>
+      <div class="vb-tag">∴ 13 · RaaVerse · 377108</div>
+      <div class="vb-copy">
+        © Raajeeb Das · Raaj33b@gmail.com<br>
+        t.me/SaturnprimeBot · JonmoRohossho
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CENTER — 3D GLOBE -->
+  <div class="c-panel">
+    <div id="mapContainer">
+      <div id="globeViz"></div>
+
+      <!-- MAP CONTROLS -->
+      <div class="map-controls">
+        <button class="map-ctrl-btn active" id="autoRotBtn" title="Auto-rotate" onclick="toggleRotate()">↺</button>
+        <button class="map-ctrl-btn" title="Zoom in" onclick="zoomIn()">+</button>
+        <button class="map-ctrl-btn" title="Zoom out" onclick="zoomOut()">−</button>
+        <button class="map-ctrl-btn" title="Reset view" onclick="flyTo('world',null)">⊕</button>
+      </div>
+
+      <!-- MAP TITLE -->
+      <div class="map-title">প্রহরী গ্লোব</div>
+
+      <!-- MAP LEGEND -->
+      <div class="map-legend" id="mapLegend"></div>
+
+      <!-- HINT -->
+      <div class="map-hint">Drag to rotate · Scroll to zoom · Click markers</div>
+
+      <!-- STATUS -->
+      <div id="status-bar">© RaaVerse · প্রহরী · ∴ 13 · 377108</div>
+
+      <!-- SWEEP -->
+      <div id="sweep-bar"><div id="sweep-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL — FEED -->
+  <div class="panel r-panel">
+
+    <div class="feed-tabs">
+      <button class="feed-tab active" onclick="switchFeedTab('osint',this)">OSINT</button>
+      <button class="feed-tab" onclick="switchFeedTab('econ',this)">অর্থনীতি</button>
+      <button class="feed-tab" onclick="switchFeedTab('space',this)">মহাকাশ</button>
+      <button class="feed-tab" onclick="switchFeedTab('bd',this)">বাংলাদেশ</button>
+    </div>
+
+    <div class="feed-hdr">
+      <span>OSINT STREAM</span>
+      <span class="urg" id="urg-count">14 URGENT</span>
+    </div>
+
+    <div class="feed" id="osint-feed"></div>
+    <div class="feed" id="econ-feed" style="display:none;"></div>
+    <div class="feed" id="space-feed" style="display:none;"></div>
+    <div class="feed" id="bd-feed" style="display:none;"></div>
+
+  </div>
+
+</div>
+
+<script>
+// DATA
+const DATA = {
+  meta: { sweep: 23.0, sources: 27 },
+
+  layers: [
+    {name:'Air Activity', bnName:'বায়ু কার্যক্রম', count:0, dot:'air', sub:'10 theaters'},
+    {name:'Thermal Spikes', bnName:'তাপীয় স্পাইক', count:0, dot:'thermal', sub:'0 night det.'},
+    {name:'SDR Coverage', bnName:'SDR নেটওয়ার্ক', count:907, dot:'sdr', sub:'907 online'},
+    {name:'Maritime Watch', bnName:'সমুদ্র নজরদারি', count:8, dot:'maritime', sub:'chokepoints'},
+    {name:'Nuclear Sites', bnName:'পারমাণবিক সাইট', count:6, dot:'nuke', sub:'monitors'},
+    {name:'Conflict Events', bnName:'সংঘাত', count:0, dot:'thermal', sub:'0 fatalities'},
+    {name:'Health Watch', bnName:'স্বাস্থ্য সতর্কতা', count:10, dot:'health', sub:'WHO alerts'},
+    {name:'World News', bnName:'বিশ্ব সংবাদ', count:156, dot:'news', sub:'RSS geolocated'},
+    {name:'OSINT Feed', bnName:'OSINT ফিড', count:247, dot:'osint', sub:'14 urgent'},
+    {name:'Satellites', bnName:'উপগ্রহ', count:1847, dot:'sdr', sub:'mil + civilian'},
+  ],
+
+  nuke: [
+    {site:'Zaporizhzhia · জাপোরিঝিয়া', lat:47.5, lon:34.6, cpm:0.09, ok:true},
+    {site:'Chernobyl · চেরনোবিল', lat:51.4, lon:30.1, cpm:null, ok:true},
+    {site:'Bushehr · বুশেহর', lat:28.8, lon:50.9, cpm:0.11, ok:true},
+    {site:'Yongbyon · ইয়ংবিয়ন', lat:39.8, lon:125.8, cpm:null, ok:true},
+    {site:'Fukushima · ফুকুশিমা', lat:37.4, lon:141, cpm:0.08, ok:true},
+    {site:'Dimona · ডিমোনা', lat:31.0, lon:35.1, cpm:null, ok:true},
+  ],
+
+  risk: [
+    {label:'VIX ভয়', val:'18.4', color:'#64f0c8'},
+    {label:'HY Spread', val:'3.21', color:'#e8f4f0'},
+    {label:'USD Index', val:'104.2', color:'#e8f4f0'},
+    {label:'তেলের দাম', val:'$82.4', color:'#ffb74d'},
+    {label:'সোনার দাম', val:'$3,124', color:'#ffd54f'},
+    {label:'Nat. Debt', val:'$36.5T', color:'#ff5f6d'},
+    {label:'৩০Y Mortgage', val:'6.87%', color:'#ffb74d'},
+    {label:'BDT Inflation', val:'9.4%', color:'#ff5f6d'},
+  ],
+
+  signals: [
+    {label:'Incident Tempo', val:14, pct:70},
+    {label:'Air Theaters', val:10, pct:60},
+    {label:'Thermal Spikes', val:0, pct:80},
+    {label:'SDR Nodes', val:906, pct:92},
+    {label:'Chokepoints Hot', val:8, pct:50},
+    {label:'WHO Alerts', val:10, pct:40},
+  ],
+
+  markers: [
+    {lat:48.5,lng:37.5,size:.5,alt:.02,color:'rgba(255,95,99,.9)',type:'conflict',
+     head:'Ukraine · ইউক্রেন',bn:'সক্রিয় সংঘাত এলাকা',text:'Active conflict zone. Artillery exchanges, drone strikes, 14 urgent OSINT signals in last 6 hours.',meta:'Telegram · WARtranslated · 995'},
+    {lat:31.5,lng:34.8,size:.45,alt:.018,color:'rgba(255,95,99,.85)',type:'conflict',
+     head:'Gaza · গাজা',bn:'চলমান সংঘাত',text:'Ongoing conflict. IDF operations reported. 3 hospitals affected. WHO emergency response active.',meta:'OSINT · Multiple sources · 4 urgent'},
+    {lat:15.5,lng:38.5,size:.4,alt:.016,color:'rgba(255,95,99,.8)',type:'conflict',
+     head:'Sudan · সুদান',bn:'গৃহযুদ্ধ',text:'SAF vs RSF ongoing. Humanitarian crisis escalating. ACLED 47 events this week.',meta:'ACLED · ReliefWeb'},
+    {lat:27.5,lng:57.0,size:.45,alt:.022,color:'rgba(179,136,255,.85)',type:'maritime',
+     head:'Strait of Hormuz · হরমুজ প্রণালী',bn:'তেল সরবরাহের সংকট',text:'20% global oil flows here. IRGC naval exercises ongoing. 3 tankers diverted via Cape route. Insurance +340% YTD.',meta:'Lloyd\'s · UKMTO'},
+    {lat:12.5,lng:43.5,size:.42,alt:.02,color:'rgba(179,136,255,.8)',type:'maritime',
+     head:'Bab el-Mandeb · বাব আল-মানদেব',bn:'লোহিত সাগর',text:'Houthi anti-ship missile threat active. US/UK naval assets deployed. 60+ commercial vessels rerouted.',meta:'CENTCOM · MarineTraffic'},
+    {lat:1.3,lng:103.8,size:.42,alt:.02,color:'rgba(179,136,255,.8)',type:'maritime',
+     head:'Strait of Malacca · মালাক্কা প্রণালী',bn:'এশিয়ার গলা',text:'Normal traffic flow. 80,000+ vessels/year. Piracy alert: LOW. China naval presence: ELEVATED.',meta:'ReCAAP · IMO'},
+    {lat:41.0,lng:29.0,size:.38,alt:.018,color:'rgba(179,136,255,.75)',type:'maritime',
+     head:'Bosphorus · বসফরাস',bn:'কৃষ্ণ সাগরের দ্বার',text:'Ukrainian grain shipments monitored. Turkish coast guard active. Russian naval movements restricted.',meta:'BOSPHORUS MONITOR'},
+    {lat:9.5,lng:-79.6,size:.35,alt:.015,color:'rgba(179,136,255,.7)',type:'maritime',
+     head:'Panama Canal · পানামা খাল',bn:'আমেরিকার সংযোগ',text:'Water level: BELOW NORMAL. Transit delays +18h. Vessel queue: 134 ships. Drought impact ongoing.',meta:'ACP · MarineTraffic'},
+    {lat:30.0,lng:44.0,size:.3,alt:.015,color:'rgba(100,240,200,.75)',type:'air',
+     head:'Middle East Air · মধ্যপ্রাচ্য আকাশ',bn:'বায়ু তৎপরতা',text:'245 aircraft tracked. 12 military. AWACS activity detected. US B-52 sorties from Diego Garcia.',meta:'ADS-B Exchange · Flightradar24'},
+    {lat:49.0,lng:32.0,size:.28,alt:.014,color:'rgba(100,240,200,.75)',type:'air',
+     head:'Ukraine Airspace',bn:'ইউক্রেন আকাশসীমা',text:'Airspace restricted. Drone activity 12 reports. Su-34 sorties from Russian territory detected.',meta:'OpenSky Network'},
+    {lat:47.5,lng:34.6,size:.32,alt:.012,color:'rgba(255,224,130,.8)',type:'nuke',
+     head:'Zaporizhzhia NPP · জাপোরিঝিয়া',bn:'পারমাণবিক কেন্দ্র',text:'IAEA monitoring active. Shelling in proximity zone. External power connection: STABLE. Radiation: NORMAL.',meta:'IAEA · 0.09 µSv/h avg'},
+    {lat:37.4,lng:141.0,size:.28,alt:.01,color:'rgba(255,224,130,.7)',type:'nuke',
+     head:'Fukushima · ফুকুশিমা',bn:'পারমাণবিক স্থান',text:'TEPCO water release monitoring. Radiation levels nominal. International IAEA verification ongoing.',meta:'TEPCO · NRA Japan'},
+    {lat:0.3,lng:32.6,size:.25,alt:.01,color:'rgba(105,240,174,.7)',type:'health',
+     head:'Uganda · উগান্ডা',bn:'স্বাস্থ্য সতর্কতা',text:'Ebola-Sudan variant: 3 confirmed cases. WHO team deployed. Ring vaccination underway.',meta:'WHO · MoH Uganda'},
+    {lat:23.7,lng:90.4,size:.3,alt:.012,color:'rgba(129,212,250,.75)',type:'news',
+     head:'Dhaka · ঢাকা',bn:'বাংলাদেশের রাজধানী',text:'Bangladesh garment exports +8.2% YTD. BDT pressure vs USD continues. Political situation monitoring.',meta:'OSINT BD · বাংলাদেশ'},
+    {lat:40.7,lng:-74.0,size:.28,alt:.011,color:'rgba(129,212,250,.65)',type:'news',
+     head:'New York · নিউ ইয়র্ক',bn:'মার্কিন অর্থনীতি',text:'Fed meeting minutes: Rate decision hawkish. S&P 500 volatility elevated. Dollar index trending up.',meta:'Reuters · Bloomberg'},
+    {lat:55.7,lng:37.6,size:.28,alt:.011,color:'rgba(129,212,250,.65)',type:'news',
+     head:'Moscow · মস্কো',bn:'রাশিয়া',text:'Drone attacks on multiple Russian regions. Air defense systems activated in Lipetsk, Tambov, Saratov.',meta:'WARtranslated · 995'},
+    {lat:51.5,lng:-0.1,size:.15,alt:.006,color:'rgba(100,181,246,.55)',type:'sdr',
+     head:'London SDR Node',bn:'লন্ডন',text:'KiwiSDR receiver. 24/7 HF monitoring. Active on 7-30MHz. Intercepts: routine.',meta:'KiwiSDR Network'},
+    {lat:35.7,lng:139.7,size:.15,alt:.006,color:'rgba(100,181,246,.55)',type:'sdr',
+     head:'Tokyo SDR Node',bn:'টোকিও',text:'Japanese amateur network. JSMDF frequency monitoring. North Korean launch detection capability.',meta:'KiwiSDR · JA0'},
+  ],
+
+  arcs: [
+    {startLat:27.5,startLng:57,endLat:51.5,endLng:-0.1,color:'rgba(179,136,255,.35)',stroke:.5,label:'Hormuz-UK Tanker Route'},
+    {startLat:48.5,startLng:37.5,endLat:50.5,endLng:30.5,color:'rgba(255,95,99,.25)',stroke:.4,label:'Ukraine Frontline'},
+    {startLat:23.7,startLng:90.4,endLat:51.5,endLng:-0.1,color:'rgba(100,240,200,.2)',stroke:.3,label:'Bangladesh-UK Garment'},
+    {startLat:1.3,startLng:103.8,endLat:35.7,endLng:139.7,color:'rgba(100,181,246,.2)',stroke:.3,label:'Malacca-Tokyo'},
+    {startLat:12.5,startLng:43.5,endLat:27.5,endLng:57,color:'rgba(255,95,99,.2)',stroke:.35,label:'Red Sea Threat Corridor'},
+  ],
+
+  rings: [
+    {lat:48.5,lng:37.5,maxR:4,speed:3,period:700},
+    {lat:31.5,lng:34.8,maxR:3.5,speed:2.5,period:750},
+    {lat:15.5,lng:38.5,maxR:3,speed:2,period:800},
+  ],
+
+  osint: [
+    {ch:'WARTRANSLATED',views:'995',time:'3h ago',urgent:true,tags:['ALERT','DRONE'],bn:'রাশিয়ায় ড্রোন হামলা',text:'Russian monitoring channels report drone-attack alerts across Lipetsk, Tambov, Saratov, Voronezh, Bryan regions simultaneously.'},
+    {ch:'INTEL_GLOBAL',views:'412',time:'1h ago',urgent:true,tags:['DRONE','INTEL'],bn:'UAV তৎপরতা',text:'UAV activity confirmed over eastern theater. Cross-referencing SDR intercepts. Electronic warfare signals detected. Confidence: HIGH.'},
+    {ch:'MARITIME_OSINT',views:'334',time:'2h ago',urgent:false,tags:['INTEL'],bn:'সমুদ্র পথ বিপদ',text:'Strait of Hormuz: 3 tankers diverted via Cape of Good Hope. Insurance premiums +340% YTD. UKMTO advisory issued.'},
+    {ch:'SIGINT_FEED',views:'1100',time:'5h ago',urgent:false,tags:['STRIKE','DRONE'],bn:'UAV সরবরাহ বৃদ্ধি',text:'UK/EU logistics pipeline analysis shows accelerated UAV transfer rate to conflict zone. Operational tempo increasing significantly.'},
+    {ch:'ECON_WATCH',views:'280',time:'30m ago',urgent:true,tags:['ECON'],bn:'অর্থনৈতিক চাপ',text:'Stagflation indicators: Oil +4.2%, USD/BDT at 110.5 (record). Gold at resistance $3,124. Bangladesh export risk: MODERATE.'},
+    {ch:'AIRSPACE_INT',views:'156',time:'6h ago',urgent:false,tags:['ALERT'],bn:'আকাশসীমা বন্ধ',text:'Airspace closure extended. 14 civilian routes affected. B-52 sorties from Diego Garcia detected on ADS-B. IFR anomalies logged.'},
+    {ch:'CYBER_WATCH',views:'520',time:'45m ago',urgent:true,tags:['ALERT','INTEL'],bn:'সাইবার আক্রমণ',text:'DDoS campaign targeting critical infrastructure across 3 EU nations. Attribution: APT group. Banking systems affected. CERT active.'},
+    {ch:'SPACE_INTEL',views:'45',time:'8h ago',urgent:false,tags:['INTEL'],bn:'মহাকাশ গোয়েন্দা',text:'NRO satellite imagery confirms armor repositioning. 40+ units near contested border region. Satellite pass interval: 94min.'},
+    {ch:'BD_MONITOR',views:'89',time:'20m ago',urgent:false,tags:['ECON'],bn:'বাংলাদেশ আপডেট',text:'Garment export growth +8.2% YTD but political uncertainty rising. IMF review scheduled. Remittance inflow: $2.1B this month.'},
+    {ch:'HEALTH_WATCH',views:'220',time:'4h ago',urgent:false,tags:['INTEL'],bn:'স্বাস্থ্য সতর্কতা',text:'WHO: Ebola-Sudan variant confirmed Uganda, 3 cases. Ring vaccination team deployed. R0 estimated <1.2. Containment possible.'},
+    {ch:'NUCLEAR_MON',views:'67',time:'12h ago',urgent:false,tags:['INTEL'],bn:'পারমাণবিক নজরদারি',text:'All 6 monitored nuclear sites nominal. Zaporizhzhia IAEA team extended for 90 days. No anomalous seismic readings.'},
+    {ch:'SOC_MEDIA_AI',views:'2100',time:'15m ago',urgent:true,tags:['ALERT'],bn:'তথ্য যুদ্ধ',text:'Viral content surge around regional conflict hashtags. AI-detected coordinated info operation. Origin: suspected state actor.'},
+    {ch:'RTL_SDR_NET',views:'78',time:'3h ago',urgent:false,tags:['INTEL'],bn:'রেডিও সংকেত',text:'Unusual HF burst transmissions detected East Ukraine-Russia border. Pattern consistent with battlefield coordination.'},
+    {ch:'ACLED_LIVE',views:'340',time:'1h ago',urgent:true,tags:['STRIKE','ALERT'],bn:'সংঘাত ডেটা',text:'ACLED: 47 conflict events last 72h across 3 active theaters. Fatalities: 312 confirmed, 89 unverified. Trend: ESCALATING.'},
+  ],
+
+  econ: [
+    {title:'Fed সুদের হার', text:'হার অপরিবর্তিত: 5.25-5.50%। পরবর্তী বৈঠক May তে। Cut probability: 45%।',time:'2h ago'},
+    {title:'Oil Market · তেল বাজার', text:'Brent crude $82.4/bbl (+4.2% WoW)। OPEC+ উৎপাদন কাটের সিদ্ধান্ত বজায় রয়েছে।',time:'30m ago'},
+    {title:'Gold · সোনা', text:'$3,124/oz - নতুন সর্বোচ্চ। Safe haven demand surge। Central bank buying accelerating।',time:'1h ago'},
+    {title:'BDT Exchange Rate', text:'১ USD = ১১০.৫ BDT - record high। Bangladesh Bank intervention limited। Garment exporters benefit।',time:'45m ago'},
+    {title:'Bangladesh Economy', text:'GDP growth 6.1% projected। Inflation 9.4% - above target। IMF review April তে।',time:'3h ago'},
+  ],
+
+  space: [
+    {title:'ISS Position', text:'Altitude: 415km। Lat 23.4° Lon 78.2°। Next Bangladesh pass: 14:32 local।',time:'live'},
+    {title:'Starlink Constellation', text:'6,247 active satellites। Bangladesh coverage: 99.8%। Latency: 25-35ms।',time:'1h ago'},
+    {title:'Military Satellites', text:'1,847 active mil-sats tracked। Top: USA (923), China (581), Russia (249)।',time:'3h ago'},
+    {title:'New Objects (30d)', text:'127 new trackable objects launched। 3 suspected ASAT test debris fields।',time:'12h ago'},
+  ],
+
+  bd: [
+    {title:'Dhaka Weather', text:'তাপমাত্রা: ৩৪°C। আর্দ্রতা: ৮২%। কাল বৃষ্টির সম্ভাবনা ৬০%।',time:'live'},
+    {title:'Garment Export', text:'মার্চ ২০২৬ রপ্তানি: $৩.৮B (+৮.২% YoY)। EU অর্ডার শক্তিশালী। US অর্ডার মিশ্র।',time:'2h ago'},
+    {title:'BDT/USD Alert', text:'টাকার মান: ১১০.৫৳/$ - রেকর্ড দুর্বল। বাংলাদেশ ব্যাংক হস্তক্ষেপ সীমিত।',time:'45m ago'},
+    {title:'Political Monitor', text:'Political situation: monitoring mode। Opposition activity elevated। Security forces: normal posture।',time:'6h ago'},
+    {title:'RaaVerse Signal', text:'Mercury AD active। মার্চ ২০২৬ = ১৬° Akarshana peak। JonmoRohossho build window OPEN।',time:'13'},
+  ],
+
+  pov: {
+    world:{lat:20,lng:10,alt:2.0},
+    americas:{lat:35,lng:-95,alt:1.2},
+    europe:{lat:50,lng:15,alt:1.2},
+    mideast:{lat:28,lng:45,alt:1.1},
+    asia:{lat:25,lng:110,alt:1.2},
+    africa:{lat:5,lng:20,alt:1.2},
+  }
+};
+
+// GLOBE SETUP
+let globe = null;
+let autoRot = true;
+let rotTimer = null;
+
+function initGlobe(){
+  const container = document.getElementById('mapContainer');
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  globe = Globe()
+    .width(w).height(h)
+    .globeImageUrl('//unpkg.com/three-globe@2.33.0/example/img/earth-night.jpg')
+    .bumpImageUrl('//unpkg.com/three-globe@2.33.0/example/img/earth-topology.png')
+    .backgroundImageUrl('')
+    .backgroundColor('rgba(0,0,0,0)')
+    .atmosphereColor('rgba(100,240,200,.6)')
+    .atmosphereAltitude(0.15)
+    .showGraticules(true)
+    .pointAltitude(d=>d.alt||0.01)
+    .pointRadius(d=>d.size||0.25)
+    .pointColor(d=>d.color)
+    .pointLabel(d=>`<div style="font-family:Inter,sans-serif;font-size:10px;color:#64f0c8;padding:4px 6px;background:rgba(3,8,16,.92);border:1px solid rgba(100,240,200,.25);border-radius:6px;max-width:200px;"><b>${d.head||''}</b><br><span style="opacity:.7;font-size:9px;">${d.bn||''}</span></div>`)
+    .onPointClick((pt,ev)=>{showPopup(ev,pt)})
+    .onPointHover(pt=>{document.getElementById('globeViz').style.cursor=pt?'pointer':'grab'})
+    .arcColor(d=>d.color)
+    .arcStroke(d=>d.stroke||0.4)
+    .arcDashLength(.4).arcDashGap(.2)
+    .arcDashAnimateTime(2500)
+    .arcAltitudeAutoScale(.25)
+    .arcLabel(d=>d.label||'')
+    .ringColor(()=>t=>`rgba(255,120,80,${1-t})`)
+    .ringMaxRadius(d=>d.maxR||3)
+    .ringPropagationSpeed(d=>d.speed||2)
+    .ringRepeatPeriod(d=>d.period||800)
+    (document.getElementById('globeViz'));
+
+  const scene = globe.scene();
+  const renderer = globe.renderer();
+  renderer.setClearColor(0x000000, 0);
+
+  // Star field
+  const starG = new THREE.BufferGeometry();
+  const sv = [];
+  for(let i=0;i<3000;i++){
+    const r=700+Math.random()*300;
+    const theta=Math.random()*Math.PI*2;
+    const phi=Math.acos(2*Math.random()-1);
+    sv.push(r*Math.sin(phi)*Math.cos(theta),r*Math.sin(phi)*Math.sin(theta),r*Math.cos(phi));
+  }
+  starG.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
+  const starM = new THREE.PointsMaterial({color:0x88ccaa,size:0.6,transparent:true,opacity:0.5});
+  scene.add(new THREE.Points(starG,starM));
+
+  // Graticule style
+  scene.traverse(obj=>{
+    if(obj.material&&obj.type==='Line'){
+      obj.material.color.set(0x1a3828);
+      obj.material.opacity=0.2;
+      obj.material.transparent=true;
+    }
+  });
+
+  globe.pointsData(DATA.markers);
+  globe.arcsData(DATA.arcs);
+  globe.ringsData(DATA.rings);
+  globe.pointOfView(DATA.pov.world,0);
+
+  globe.controls().autoRotate=true;
+  globe.controls().autoRotateSpeed=0.25;
+  globe.controls().enableDamping=true;
+  globe.controls().dampingFactor=0.08;
+
+  document.getElementById('globeViz').addEventListener('mousedown',()=>{
+    globe.controls().autoRotate=false;
+    clearTimeout(rotTimer);
+    document.getElementById('autoRotBtn').classList.remove('active');
+  });
+  document.getElementById('globeViz').addEventListener('mouseup',()=>{
+    rotTimer=setTimeout(()=>{
+      globe.controls().autoRotate=true;
+      document.getElementById('autoRotBtn').classList.add('active');
+    },12000);
+  });
+
+  window.addEventListener('resize',()=>{
+    const c=document.getElementById('mapContainer');
+    globe.width(c.clientWidth).height(c.clientHeight);
+  });
+
+  document.getElementById('mapLegend').innerHTML=[
+    {c:'rgba(100,240,200,.8)',l:'বায়ু'},
+    {c:'rgba(255,95,99,.9)',l:'সংঘাত'},
+    {c:'rgba(255,120,80,.8)',l:'ঘটনা'},
+    {c:'rgba(100,181,246,.6)',l:'SDR'},
+    {c:'rgba(255,224,130,.8)',l:'পারমাণবিক'},
+    {c:'rgba(179,136,255,.8)',l:'সমুদ্র'},
+    {c:'rgba(105,240,174,.7)',l:'স্বাস্থ্য'},
+    {c:'rgba(129,212,250,.7)',l:'সংবাদ'},
+  ].map(x=>`<div class="leg-item"><div class="leg-dot" style="background:${x.c}"></div><span class="leg-label">${x.l}</span></div>`).join('');
+}
+
+function showPopup(ev, pt){
+  const popup = document.getElementById('mapPopup');
+  document.getElementById('pp-head').textContent = pt.head||'';
+  document.getElementById('pp-bn').textContent = pt.bn||'';
+  document.getElementById('pp-text').textContent = pt.text||'';
+  document.getElementById('pp-meta').textContent = pt.meta||'';
+  const x = Math.min(ev.clientX+14, window.innerWidth-320);
+  const y = Math.min(ev.clientY-14, window.innerHeight-220);
+  popup.style.left=x+'px';popup.style.top=y+'px';
+  popup.classList.add('show');
+}
+
+function flyTo(region, el){
+  if(el){
+    document.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+  }
+  if(globe) globe.pointOfView(DATA.pov[region]||DATA.pov.world, 1200);
+  document.getElementById('mapPopup').classList.remove('show');
+}
+
+function toggleRotate(){
+  autoRot=!autoRot;
+  if(globe) globe.controls().autoRotate=autoRot;
+  document.getElementById('autoRotBtn').classList.toggle('active',autoRot);
+}
+function zoomIn(){if(globe){const p=globe.pointOfView();globe.pointOfView({lat:p.lat,lng:p.lng,alt:Math.max(p.alt*.7,.2)},600);}}
+function zoomOut(){if(globe){const p=globe.pointOfView();globe.pointOfView({lat:p.lat,lng:p.lng,alt:Math.min(p.alt*1.4,4)},600);}}
+
+// RENDER PANELS
+function renderLayers(){
+  document.getElementById('layers-container').innerHTML =
+    DATA.layers.map(l=>`
+      <div class="layer-item">
+        <div class="layer-left">
+          <div class="ldot ${l.dot}"></div>
+          <div>
+            <div class="layer-name">${l.name}</div>
+            <div class="layer-name-bn">${l.bnName} · ${l.sub}</div>
+          </div>
+        </div>
+        <div class="layer-count">${l.count.toLocaleString()}</div>
+      </div>`).join('');
+}
+
+function renderNuke(){
+  document.getElementById('nuke-rows').innerHTML =
+    DATA.nuke.map(n=>`
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:11px;">
+        <span style="color:var(--text-dim);">${n.site}</span>
+        <span style="font-family:var(--mono);font-weight:600;color:${n.ok?'var(--green)':'var(--red)'};">${n.cpm?n.cpm+' CPM':'No data'}</span>
+      </div>`).join('');
+}
+
+function renderRisk(){
+  document.getElementById('risk-rows').innerHTML =
+    `<div class="risk-grid">`+
+    DATA.risk.map(r=>`
+      <div class="risk-item">
+        <div class="risk-label">${r.label}</div>
+        <div class="risk-value" style="color:${r.color}">${r.val}</div>
+      </div>`).join('')+
+    `</div>`;
+}
+
+function renderSignals(){
+  document.getElementById('signal-rows').innerHTML =
+    DATA.signals.map(s=>`
+      <div class="signal-item">
+        <span class="signal-label">${s.label}</span>
+        <div class="signal-bar"><div class="signal-bar-fill" style="width:${s.pct}%"></div></div>
+        <span class="signal-value">${s.val}</span>
+      </div>`).join('');
+}
+
+function renderOsint(){
+  const tagClass={'ALERT':'tag-alert','DRONE':'tag-drone','STRIKE':'tag-strike','INTEL':'tag-intel','ECON':'tag-econ'};
+  document.getElementById('osint-feed').innerHTML =
+    DATA.osint.map(item=>`
+      <div class="ic ${item.urgent?'urgent':''}">
+        <div class="ic-header">
+          <span class="ic-channel">${item.ch}</span>
+          <span class="ic-views">👁 ${item.views}</span>
+        </div>
+        <div class="ic-text">${item.text}</div>
+        <div class="ic-bn">${item.bn}</div>
+        <div class="ic-meta">
+          <span class="ic-time">${item.time}</span>
+          ${item.tags.map(t=>`<span class="tag ${tagClass[t]||'tag-intel'}">${t}</span>`).join('')}
+        </div>
+      </div>`).join('');
+}
+
+function renderEcon(){
+  document.getElementById('econ-feed').innerHTML =
+    DATA.econ.map(item=>`
+      <div class="ic">
+        <div class="ic-header">
+          <span class="ic-channel">${item.title}</span>
+          <span class="ic-time">${item.time}</span>
+        </div>
+        <div class="ic-bn" style="font-size:12px;">${item.text}</div>
+      </div>`).join('');
+}
+
+function renderSpace(){
+  document.getElementById('space-feed').innerHTML =
+    DATA.space.map(item=>`
+      <div class="ic">
+        <div class="ic-header">
+          <span class="ic-channel">${item.title}</span>
+          <span class="ic-time">${item.time}</span>
+        </div>
+        <div class="ic-bn" style="font-size:12px;">${item.text}</div>
+      </div>`).join('');
+}
+
+function renderBD(){
+  document.getElementById('bd-feed').innerHTML =
+    DATA.bd.map(item=>`
+      <div class="ic ${item.title.includes('RaaVerse')?'urgent':''}">
+        <div class="ic-header">
+          <span class="ic-channel">${item.title}</span>
+          <span class="ic-time">${item.time}</span>
+        </div>
+        <div class="ic-bn" style="font-size:12px;">${item.text}</div>
+      </div>`).join('');
+}
+
+// FEED TABS
+const feedSections=['osint','econ','space','bd'];
+function switchFeedTab(tab,el){
+  document.querySelectorAll('.feed-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  feedSections.forEach(s=>{
+    const feed = document.getElementById(s+'-feed');
+    feed.style.display=s===tab?'block':'none';
+  });
+  const hdr=document.querySelector('.feed-hdr span');
+  const labels={'osint':'OSINT STREAM','econ':'অর্থনীতি · ECONOMICS','space':'মহাকাশ · SPACE','bd':'বাংলাদেশ · BD'};
+  hdr.textContent=labels[tab]||tab;
+}
+
+// CLOCK + SWEEP
+function updateClock(){
+  const n=new Date();
+  const d=n.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+  const t=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('tb-clock').innerHTML=`${d} <span class="v">${t}</span>`;
+}
+setInterval(updateClock,1000);updateClock();
+
+let swPct=0;
+setInterval(()=>{
+  swPct=(swPct+100/230)%100;
+  document.getElementById('sweep-fill').style.width=swPct+'%';
+  document.getElementById('sweep-val').textContent=((23*(1-swPct/100)).toFixed(1))+'s';
+},100);
+
+// Flicker SDR count
+setInterval(()=>{
+  const sdr=907+Math.floor(Math.random()*6-3);
+  const el=DATA.layers.find(l=>l.name==='SDR Coverage');
+  if(el){el.count=sdr;renderLayers();}
+},3500);
+
+// Add new urgent item periodically
+let newItemIdx=0;
+const newItems=[
+  {ch:'LIVE_FEED',views:'1',time:'এইমাত্র',urgent:true,tags:['ALERT'],bn:'নতুন সংকেত',text:'Breaking: New development detected. Cross-referencing. Updates in 2min.'},
+  {ch:'SIGINT_NEW',views:'1',time:'এইমাত্র',urgent:false,tags:['DRONE'],bn:'RF সংকেত',text:'RF anomaly detected. Possible electronic warfare. Verification pending.'},
+];
+setInterval(()=>{
+  DATA.osint.unshift(newItems[newItemIdx%newItems.length]);
+  DATA.osint.pop();
+  newItemIdx++;
+  renderOsint();
+  document.getElementById('urg-count').textContent=(14+newItemIdx)+' URGENT';
+},40000);
+
+// INIT
+renderLayers();
+renderNuke();
+renderRisk();
+renderSignals();
+renderOsint();
+renderEcon();
+renderSpace();
+renderBD();
+initGlobe();
+</script>
+
+<script>
+/**
+ * Iframe 元素高亮注入脚本
+ * 需要在目标网站中引入此脚本来支持跨域 iframe 高亮功能
+ *
+ * 使用方法：
+ * 1. 将此脚本添加到目标网站的 HTML 中
+ * 2. 或通过浏览器扩展、用户脚本等方式注入
+ */
+
+(function () {
+  "use strict";
+
+  // 检查是否在 iframe 中
+  if (window.self === window.top) {
+    return; // 不在 iframe 中，不执行
+  }
+
+  // 检查是否已经初始化过
+  if (window.__iframeHighlightInitialized) {
+    return;
+  }
+  window.__iframeHighlightInitialized = true;
+  console.log("Iframe 高亮脚本已加载");
+
+  // 创建高亮覆盖层
+  var overlay = document.createElement("div");
+  overlay.id = "iframe-highlight-overlay";
+  overlay.style.cssText = "\n    position: fixed;\n    top: 0;\n    left: 0;\n    width: 100vw;\n    height: 100vh;\n    pointer-events: none;\n    z-index: 999999;\n    overflow: hidden;\n  ";
+
+  // 创建悬停高亮框（虚线边框）
+  var highlightBox = document.createElement("div");
+  highlightBox.id = "iframe-highlight-box";
+  highlightBox.style.cssText = "\n    position: absolute;\n    border: 2px dashed #007AFF;\n    background: rgba(0, 122, 255, 0.08);\n    pointer-events: none;\n    display: none;\n    transition: all 0.1s ease;\n    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);\n    border-radius: 2px;\n  ";
+
+  // 创建选中节点的常驻高亮框（实线边框）
+  var selectedBox = document.createElement("div");
+  selectedBox.id = "iframe-selected-box";
+  selectedBox.style.cssText = "\n    position: absolute;\n    border: 2px solid #007AFF;\n    pointer-events: none;\n    display: none;\n    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 8px rgba(255, 107, 53, 0.4);\n    border-radius: 2px;\n    z-index: 1000000;\n  ";
+
+  // 创建悬停标签显示
+  var tagLabel = document.createElement("div");
+  tagLabel.id = "iframe-tag-label";
+  tagLabel.style.cssText = "\n    position: absolute;\n    background: #007AFF;\n    color: white;\n    padding: 2px 6px;\n    font-size: 11px;\n    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n    border-radius: 2px;\n    pointer-events: none;\n    display: none;\n    white-space: nowrap;\n    z-index: 1000001;\n    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);\n    font-weight: 500;\n  ";
+
+  // 创建选中节点标签
+  var selectedLabel = document.createElement("div");
+  selectedLabel.id = "iframe-selected-label";
+  selectedLabel.style.cssText = "\n    position: absolute;\n    background: #007AFF;\n    color: white;\n    padding: 3px 8px;\n    font-size: 11px;\n    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n    border-radius: 3px;\n    pointer-events: none;\n    display: none;\n    white-space: nowrap;\n    z-index: 1000002;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);\n    font-weight: 600;\n  ";
+  overlay.appendChild(highlightBox);
+  overlay.appendChild(selectedBox);
+  overlay.appendChild(tagLabel);
+  overlay.appendChild(selectedLabel);
+  document.body.appendChild(overlay);
+
+  // 存储当前选中的元素
+  var selectedElement = null;
+  var highlightEnabled = false;
+
+  // 更新选中元素的高亮显示
+  function updateSelectedHighlight(element) {
+    console.log("updateSelectedHighlight called with:", element);
+    if (!element) {
+      selectedBox.style.display = "none";
+      selectedLabel.style.display = "none";
+      selectedElement = null;
+      console.log("Cleared selected highlight");
+      return;
+    }
+    selectedElement = element;
+    var rect = element.getBoundingClientRect();
+    console.log("Selected element rect:", rect);
+
+    // 更新选中高亮框位置
+    selectedBox.style.display = "block";
+    selectedBox.style.left = "".concat(rect.left - 2, "px");
+    selectedBox.style.top = "".concat(rect.top - 2, "px");
+    selectedBox.style.width = "".concat(rect.width + 4, "px");
+    selectedBox.style.height = "".concat(rect.height + 4, "px");
+
+    // 更新选中标签位置和内容
+    selectedLabel.style.display = "block";
+    selectedLabel.textContent = "\u2713 <".concat(element.tagName.toLowerCase(), ">");
+
+    // 计算标签位置，确保不超出视窗
+    var labelTop = rect.top - 28;
+    var labelLeft = rect.left;
+
+    // 如果标签会超出顶部，显示在元素下方
+    if (labelTop < 5) {
+      labelTop = rect.bottom + 5;
+    }
+
+    // 如果标签会超出右侧，向左调整
+    var labelWidth = selectedLabel.offsetWidth || 100; // 预估宽度
+    if (labelLeft + labelWidth > window.innerWidth - 10) {
+      labelLeft = window.innerWidth - labelWidth - 10;
+    }
+    selectedLabel.style.left = "".concat(Math.max(5, labelLeft), "px");
+    selectedLabel.style.top = "".concat(labelTop, "px");
+    console.log("Selected highlight positioned at:", {
+      left: selectedBox.style.left,
+      top: selectedBox.style.top,
+      width: selectedBox.style.width,
+      height: selectedBox.style.height
+    });
+  }
+  function getElementSelector(element) {
+    if (!(element instanceof Element)) throw new Error('Argument must be a DOM element');
+    var segments = [];
+    var current = element;
+    while (current !== document.documentElement) {
+      var selector = '';
+      // 优先检查唯一ID
+      if (current.id && document.querySelectorAll("#".concat(current.id)).length === 1) {
+        segments.unshift("#".concat(current.id));
+        break; // ID唯一，无需继续向上
+      }
+
+      // 生成类名选择器（取第一个有效类名）
+      var classes = Array.from(current.classList).filter(function (c) {
+        return !c.startsWith('js-');
+      });
+      var className = classes.length > 0 ? ".".concat(classes[0]) : '';
+
+      // 生成位置索引（nth-child）
+      var tag = current.tagName.toLowerCase();
+      if (!className) {
+        var siblings = Array.from(current.parentNode.children);
+        var index = siblings.findIndex(function (el) {
+          return el === current;
+        }) + 1;
+        selector = "".concat(tag, ":nth-child(").concat(index, ")");
+      } else {
+        selector = className;
+      }
+      segments.unshift(selector);
+      current = current.parentElement;
+    }
+
+    // 处理根元素
+    if (current === document.documentElement) {
+      segments.unshift('html');
+    }
+    return segments.join(' > ');
+  }
+
+  // 获取元素文本内容
+  function getElementText(element) {
+    var _element$textContent;
+    if (element.tagName === "INPUT") {
+      return element.value || element.placeholder || "";
+    }
+    if (element.tagName === "TEXTAREA") {
+      return element.value || element.placeholder || "";
+    }
+    var text = ((_element$textContent = element.textContent) === null || _element$textContent === void 0 ? void 0 : _element$textContent.trim()) || "";
+    return text.length > 50 ? text.substring(0, 50) + "..." : text;
+  }
+
+  // 获取元素属性信息
+  function getElementAttributes(element) {
+    var attrs = {};
+    for (var i = 0; i < element.attributes.length; i++) {
+      var attr = element.attributes[i];
+      attrs[attr.name] = attr.value;
+    }
+    return attrs;
+  }
+
+  // 鼠标悬停事件处理
+  function handleMouseOver(e) {
+    if (!highlightEnabled) return;
+    var target = e.target;
+    if (!target || target === overlay || target === highlightBox || target === tagLabel || target === selectedBox || target === selectedLabel) {
+      return;
+    }
+
+    // 避免高亮 html 和 body 元素
+    if (target === document.documentElement || target === document.body) {
+      return;
+    }
+
+    // 如果是已选中的元素，不显示悬停高亮
+    if (target === selectedElement) {
+      highlightBox.style.display = "none";
+      tagLabel.style.display = "none";
+      return;
+    }
+    var rect = target.getBoundingClientRect();
+    var selector = getElementSelector(target);
+    var text = getElementText(target);
+    var attributes = getElementAttributes(target);
+
+    // 更新悬停高亮框位置
+    highlightBox.style.display = "block";
+    highlightBox.style.left = "".concat(rect.left - 2, "px");
+    highlightBox.style.top = "".concat(rect.top - 2, "px");
+    highlightBox.style.width = "".concat(rect.width + 4, "px");
+    highlightBox.style.height = "".concat(rect.height + 4, "px");
+
+    // 更新标签位置和内容
+    tagLabel.style.display = "block";
+    tagLabel.textContent = "<".concat(target.tagName.toLowerCase(), ">");
+
+    // 计算标签位置，确保不超出视窗
+    var labelTop = rect.top - 22;
+    var labelLeft = rect.left;
+
+    // 如果标签会超出顶部，显示在元素下方
+    if (labelTop < 0) {
+      labelTop = rect.bottom + 5;
+    }
+
+    // 如果标签会超出右侧，向左调整
+    if (labelLeft + tagLabel.offsetWidth > window.innerWidth) {
+      labelLeft = window.innerWidth - tagLabel.offsetWidth - 5;
+    }
+    tagLabel.style.left = "".concat(Math.max(0, labelLeft), "px");
+    tagLabel.style.top = "".concat(labelTop, "px");
+
+    // 发送消息到父窗口
+    var elementInfo = {
+      tagName: target.tagName.toLowerCase(),
+      rect: {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+        x: rect.x,
+        y: rect.y
+      },
+      selector: selector,
+      text: text,
+      attributes: attributes,
+      url: window.location.href,
+      path: window.location.pathname,
+      timestamp: Date.now()
+    };
+    try {
+      window.parent.postMessage({
+        type: "iframe-element-hover",
+        data: elementInfo,
+        source: "iframe-highlight-injector"
+      }, "*");
+    } catch (error) {
+      console.warn("无法发送消息到父窗口:", error);
+    }
+  }
+
+  // 鼠标离开事件处理
+  function handleMouseOut(e) {
+    if (!highlightEnabled) return;
+    var relatedTarget = e.relatedTarget;
+
+    // 如果鼠标移动到高亮相关元素上，不隐藏高亮
+    if (relatedTarget && (relatedTarget === highlightBox || relatedTarget === tagLabel || relatedTarget === overlay || relatedTarget === selectedBox || relatedTarget === selectedLabel)) {
+      return;
+    }
+    highlightBox.style.display = "none";
+    tagLabel.style.display = "none";
+    try {
+      window.parent.postMessage({
+        type: "iframe-element-hover",
+        data: null,
+        source: "iframe-highlight-injector"
+      }, "*");
+    } catch (error) {
+      console.warn("无法发送消息到父窗口:", error);
+    }
+  }
+
+  // 点击事件处理
+  function handleClick(e) {
+    var target = e.target;
+    if (!target || target === overlay || target === highlightBox || target === tagLabel || target === selectedBox || target === selectedLabel) {
+      return;
+    }
+
+    // 避免处理 html 和 body 元素
+    if (target === document.documentElement || target === document.body) {
+      return;
+    }
+
+    // 检查是否是交互元素，这些元素需要保留默认行为
+    var isInteractiveElement = ['input', 'textarea', 'select', 'button', 'a'].includes(target.tagName.toLowerCase());
+
+    // 如果高亮功能启用，对于非交互元素阻止默认行为和事件传播
+    if (highlightEnabled) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    var rect = target.getBoundingClientRect();
+    var selector = getElementSelector(target);
+    var text = getElementText(target);
+    var attributes = getElementAttributes(target);
+    console.log("Element clicked:", {
+      tagName: target.tagName,
+      selector: selector,
+      rect: rect
+    });
+
+    // 立即更新选中高亮
+    updateSelectedHighlight(target);
+
+    // 隐藏悬停高亮，因为现在是选中状态
+    highlightBox.style.display = "none";
+    tagLabel.style.display = "none";
+    var elementInfo = {
+      tagName: target.tagName.toLowerCase(),
+      rect: {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+        x: rect.x,
+        y: rect.y
+      },
+      selector: selector,
+      text: text,
+      attributes: attributes,
+      url: window.location.href,
+      path: window.location.pathname,
+      timestamp: Date.now()
+    };
+    try {
+      window.parent.postMessage({
+        type: "iframe-element-click",
+        data: elementInfo,
+        source: "iframe-highlight-injector"
+      }, "*");
+    } catch (error) {
+      console.warn("无法发送消息到父窗口:", error);
+    }
+  }
+
+  // 监听来自父窗口的消息
+  function handleParentMessage(event) {
+    console.log("Received message from parent:", event.data);
+    if (event.data.type === "iframe-highlight-toggle") {
+      var enabled = event.data.enabled;
+      console.log("Highlight toggle:", enabled);
+      if (enabled) {
+        enableHighlight();
+      } else {
+        disableHighlight();
+      }
+    } else if (event.data.type === "enable-iframe-highlight") {
+      console.log("Enable iframe highlight");
+      enableHighlight();
+    } else if (event.data.type === "disable-iframe-highlight") {
+      console.log("Disable iframe highlight");
+      disableHighlight();
+    } else if (event.data.type === "toggle-iframe-highlight") {
+      var _enabled = event.data.enabled !== undefined ? event.data.enabled : !highlightEnabled;
+      console.log("Toggle iframe highlight to:", _enabled);
+      if (_enabled) {
+        enableHighlight();
+      } else {
+        disableHighlight();
+      }
+    } else if (event.data.type === "update-selected-element") {
+      var selector = event.data.selector;
+      console.log("Update selected element with selector:", selector);
+      if (selector) {
+        try {
+          var element = document.querySelector(selector);
+          console.log("Found element by selector:", element);
+          updateSelectedHighlight(element);
+        } catch (error) {
+          console.warn("Failed to select element:", error);
+          updateSelectedHighlight(null);
+        }
+      } else {
+        updateSelectedHighlight(null);
+      }
+    } else if (event.data.type === "clear-selected-element") {
+      console.log("Clear selected element");
+      updateSelectedHighlight(null);
+    }
+  }
+
+  // 启用高亮功能
+  function enableHighlight() {
+    console.log("Enabling highlight");
+    document.addEventListener("mouseover", handleMouseOver, true);
+    document.addEventListener("mouseout", handleMouseOut, true);
+    document.addEventListener("click", handleClick, true);
+    highlightEnabled = true;
+    overlay.style.display = "block";
+  }
+
+  // 禁用高亮功能
+  function disableHighlight() {
+    console.log("Disabling highlight");
+    highlightEnabled = false;
+    // 保持事件监听器，但通过 highlightEnabled 变量控制行为
+    // 这样可以保留选中状态的显示
+    highlightBox.style.display = "none";
+    tagLabel.style.display = "none";
+    // 不隐藏 selectedBox 和 selectedLabel，保留选中状态
+  }
+
+  // 完全禁用高亮功能（移除所有监听器）
+  function fullyDisableHighlight() {
+    console.log("Fully disabling highlight");
+    highlightEnabled = false;
+    document.removeEventListener("mouseover", handleMouseOver, true);
+    document.removeEventListener("mouseout", handleMouseOut, true);
+    document.removeEventListener("click", handleClick, true);
+    overlay.style.display = "none";
+    highlightBox.style.display = "none";
+    tagLabel.style.display = "none";
+    selectedBox.style.display = "none";
+    selectedLabel.style.display = "none";
+  }
+
+  // 添加事件监听
+  enableHighlight();
+  window.addEventListener("message", handleParentMessage);
+
+  // 暴露全局函数供外部调用
+  window.__iframeHighlightControl = {
+    enable: enableHighlight,
+    disable: disableHighlight,
+    fullyDisable: fullyDisableHighlight,
+    isEnabled: function isEnabled() {
+      return highlightEnabled;
+    },
+    getSelectedElement: function getSelectedElement() {
+      return selectedElement;
+    },
+    updateSelected: updateSelectedHighlight,
+    // 通过消息发送开关控制
+    sendToggleMessage: function sendToggleMessage(enabled) {
+      window.parent.postMessage({
+        type: 'iframe-highlight-status',
+        enabled: enabled || highlightEnabled,
+        source: 'iframe-highlight-injector'
+      }, '*');
+    }
+  };
+
+  // 通知父窗口脚本已加载
+  try {
+    window.parent.postMessage({
+      type: "iframe-highlight-ready",
+      data: {
+        url: window.location.href,
+        userAgent: navigator.userAgent,
+        timestamp: Date.now()
+      },
+      source: "iframe-highlight-injector"
+    }, "*");
+  } catch (error) {
+    console.warn("无法发送就绪消息到父窗口:", error);
+  }
+
+  // 清理函数
+  window.__iframeHighlightCleanup = function () {
+    fullyDisableHighlight();
+    window.removeEventListener("message", handleParentMessage);
+    if (overlay.parentElement) {
+      overlay.parentElement.removeChild(overlay);
+    }
+    delete window.__iframeHighlightInitialized;
+    delete window.__iframeHighlightCleanup;
+  };
+})();
+
+</script>
+</body>
+</html>
